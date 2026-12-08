@@ -1,32 +1,36 @@
 package se.fk.github.rimfrost.individ.presentation;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Path;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.IndividControllerApi;
-import se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.model.GetIndividResponse;
+import se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.model.Idtyp;
+import se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.model.SokIndividResponse;
 
 @ApplicationScoped
-@Path("/individ/{id}")
+@Path("/individ/sok")
 public class IndividController implements IndividControllerApi
 {
-   @Override
-   public GetIndividResponse individIdGet(UUID id)
-   {
-      var idString = id.toString();
-      var ssn = "19900101-1234";
+   private static final Pattern SSN_PATTERN = Pattern.compile("(\\d{8})-?(\\d{4})");
 
-      if (idString.matches("0[-0]+[0-9]{12}$"))
+   @Override
+   public SokIndividResponse searchIndivid(Idtyp idtyp)
+   {
+      if (idtyp == null || idtyp.getVarde() == null)
       {
-         var idSsn = idString.substring(idString.length() - 12);
-         ssn = idSsn.substring(0, 8) + "-" + idSsn.substring(8, 12);
+         throw new BadRequestException("Identifierare saknas");
       }
 
-      GetIndividResponse response = new GetIndividResponse();
-      response.setId(id);
-      response.setTyp("Pnr");
-      response.setVarde(ssn);
+      var matcher = SSN_PATTERN.matcher(idtyp.getVarde());
+      if (!matcher.matches())
+      {
+         throw new BadRequestException("Felaktig identifierare");
+      }
 
+      SokIndividResponse response = new SokIndividResponse();
+      response.setId(UUID.fromString("8d1aee11-1b02-4655-bad9-3891073bb40b"));
       return response;
    }
 }

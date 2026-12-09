@@ -1,97 +1,85 @@
 package se.fk.github.rimfrost.individ;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.UUID;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
-import se.fk.rimfrost.api.individ.jaxrsspec.controllers.generatedsource.model.GetIndividResponse;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static io.restassured.RestAssured.given;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 class IndividControllerTest
 {
-   private static final ObjectMapper mapper = new ObjectMapper();
+   private static final String TYP_ID = "4c34906c-03d9-425f-9a1a-062ef6eb88c7";
 
-   @Test
-   void testIndividController() throws JsonProcessingException
+   @ParameterizedTest
+   @CsvSource(
    {
-      var expectedResponse = new GetIndividResponse();
-      expectedResponse.setId(UUID.fromString("a60a67d6-cfb6-41ad-9718-49e2f9e6b9ba"));
-      expectedResponse.setTyp("Pnr");
-      expectedResponse.setVarde("19900101-1234");
-
-      String actualResponse = given()
-            .when().get("/individ/a60a67d6-cfb6-41ad-9718-49e2f9e6b9ba")
+         "19900101-9999, 303a3559-4ff5-446d-836b-d5a8ed24794a",
+         "19990101-9999, 2d2726c3-3dee-4ded-8aad-e5fdbddf1c64",
+         "19900101-1234, 05126f30-0e6f-49d2-a5ec-d0aae148b24e",
+         "19900101-4444, b64b6e18-d7c8-4cde-b3a1-e3346b04de8d",
+         "19950101-9999, 70d09aca-d96f-4719-82b1-e2da8bb22550",
+         "19901010-1234, 67d46ae5-fe73-4c43-9b9f-eee36a58a6fc",
+         "19990101-1234, 8e991a3f-ef9c-45fb-a682-fc07fa1d35f9",
+         "199001019999, 303a3559-4ff5-446d-836b-d5a8ed24794a"
+   })
+   void testSokIndivid(String varde, String expectedId)
+   {
+      given()
+            .contentType(ContentType.JSON)
+            .body("""
+                  {"typId": "%s", "varde": "%s"}
+                  """.formatted(TYP_ID, varde))
+            .when().post("/individ/sok")
             .then()
             .statusCode(200)
-            .extract()
-            .body()
-            .asString();
-
-      var response = mapper.readValue(actualResponse, GetIndividResponse.class);
-      assertEquals(expectedResponse, response);
+            .body("id", equalTo(expectedId));
    }
 
    @Test
-   void testIndividWithDifferentId() throws JsonProcessingException
+   void testSokIndividNotFound()
    {
-      var expectedResponse = new GetIndividResponse();
-      expectedResponse.setId(UUID.fromString("235520e4-8715-43ad-b902-fa684cf63a18"));
-      expectedResponse.setTyp("Pnr");
-      expectedResponse.setVarde("19900101-1234");
-
-      String actualResponse = given()
-            .when().get("/individ/235520e4-8715-43ad-b902-fa684cf63a18")
+      given()
+            .contentType(ContentType.JSON)
+            .body("""
+                  {"typId": "%s", "varde": "20000101-0000"}
+                  """.formatted(TYP_ID))
+            .when().post("/individ/sok")
             .then()
-            .statusCode(200)
-            .extract()
-            .body()
-            .asString();
+            .statusCode(404);
+   }
 
-      var response = mapper.readValue(actualResponse, GetIndividResponse.class);
-      assertEquals(expectedResponse, response);
+   @ParameterizedTest
+   @ValueSource(strings =
+   {
+         "", "abc", "900101-1234", "19900101-12345"
+   })
+   void testSokIndividWithInvalidVarde(String varde)
+   {
+      given()
+            .contentType(ContentType.JSON)
+            .body("""
+                  {"typId": "%s", "varde": "%s"}
+                  """.formatted(TYP_ID, varde))
+            .when().post("/individ/sok")
+            .then()
+            .statusCode(400);
    }
 
    @Test
-   void testIndividWithSsnInId() throws JsonProcessingException
+   void testSokIndividWithMissingVarde()
    {
-      var expectedResponse = new GetIndividResponse();
-      expectedResponse.setId(UUID.fromString("00000000-0000-0000-0000-199001019999"));
-      expectedResponse.setTyp("Pnr");
-      expectedResponse.setVarde("19900101-9999");
-
-      String actualResponse = given()
-            .when().get("/individ/00000000-0000-0000-0000-199001019999")
+      given()
+            .contentType(ContentType.JSON)
+            .body("""
+                  {"typId": "%s"}
+                  """.formatted(TYP_ID))
+            .when().post("/individ/sok")
             .then()
-            .statusCode(200)
-            .extract()
-            .body()
-            .asString();
-
-      var response = mapper.readValue(actualResponse, GetIndividResponse.class);
-      assertEquals(expectedResponse, response);
-   }
-
-   @Test
-   void testIndividWithSsnInIdButWrongPrefix() throws JsonProcessingException
-   {
-      var expectedResponse = new GetIndividResponse();
-      expectedResponse.setId(UUID.fromString("01000000-0000-0000-0000-199001019999"));
-      expectedResponse.setTyp("Pnr");
-      expectedResponse.setVarde("19900101-1234");
-
-      String actualResponse = given()
-            .when().get("/individ/01000000-0000-0000-0000-199001019999")
-            .then()
-            .statusCode(200)
-            .extract()
-            .body()
-            .asString();
-
-      var response = mapper.readValue(actualResponse, GetIndividResponse.class);
-      assertEquals(expectedResponse, response);
+            .statusCode(400);
    }
 }

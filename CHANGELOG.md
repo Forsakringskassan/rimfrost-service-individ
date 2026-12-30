@@ -2,6 +2,12 @@
 
 Changelog of rimfrost-service-individ.
 
+## 0.1.0 (2026-12-28)
+
+### Features
+
+-  lägg till dep-check workflow för interna beroenden ([7ed4b](https://github.com/Forsakringskassan/rimfrost-service-individ/commit/7ed4b2ab92ea033) Ulf Slunga)  
+
 ## 0.0.3 (2026-12-09)
 
 ### Bug Fixes
